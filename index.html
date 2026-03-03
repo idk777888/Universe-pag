@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For Shanvi</title>
+
+<style>
+html,body{
+margin:0;
+padding:0;
+overflow:hidden;
+background:#000;
+font-family:monospace;
+color:white;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+}
+
+.center{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+text-align:center;
+}
+
+button{
+padding:14px 28px;
+font-size:18px;
+background:white;
+color:black;
+border:none;
+cursor:pointer;
+}
+
+.fadeWhite{
+position:absolute;
+width:100%;
+height:100%;
+background:white;
+top:0;
+left:0;
+opacity:0;
+transition:opacity .5s;
+pointer-events:none;
+}
+
+.glowGold{
+color:gold;
+text-shadow:0 0 20px gold, 0 0 40px rgba(255,215,0,.6);
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="flash" class="fadeWhite"></div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let state = 1;
+let percent = 100;
+let meteors = [];
+let sorryItems = [];
+let stars = [];
+let tapIndex = 0;
+let memories = [
+"late night calls",
+"aapka gussa",
+"aapka ignore karna",
+"neend waali shanvi"
+];
+
+function rand(min,max){return Math.random()*(max-min)+min;}
+
+function initMeteors(){
+for(let i=0;i<12;i++){
+meteors.push({x:rand(0,canvas.width),y:rand(-500,0),speed:rand(3,6)});
+}
+}
+
+function drawLevel1(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="red";
+ctx.font="18px monospace";
+ctx.fillText("ALERT: MAIN CHARACTER MOOD CRITICAL",30,50);
+ctx.fillText("WORLD STABILITY DROPPING",30,80);
+
+ctx.font="42px monospace";
+ctx.fillText(Math.floor(percent)+"%",30,140);
+
+ctx.font="48px monospace";
+ctx.fillText("SHE IS MAD.",canvas.width/2-170,canvas.height/2);
+
+ctx.fillStyle="white";
+meteors.forEach(m=>{
+ctx.fillRect(m.x,m.y,2,8);
+m.y+=m.speed;
+if(m.y>canvas.height){m.y=rand(-100,0);m.x=rand(0,canvas.width);}
+});
+
+percent-=0.4;
+
+if(percent<=0){
+state=2;
+document.getElementById("ui").innerHTML=
+'<div class="center"><button onclick="startSorry()">Initiate Recovery Protocol</button></div>';
+}
+}
+
+function startSorry(){
+document.getElementById("ui").innerHTML="";
+state=3;
+for(let i=0;i<36;i++){
+sorryItems.push({
+x:rand(0,canvas.width),
+y:rand(0,canvas.height),
+r:rand(0,360)
+});
+}
+setTimeout(()=>{
+document.getElementById("ui").innerHTML=
+'<div class="center" style="font-size:32px;">ERROR: Basic Apologies Not Enough.</div>';
+setTimeout(()=>{
+document.getElementById("flash").style.opacity=1;
+setTimeout(()=>{
+document.getElementById("flash").style.opacity=0;
+startMemory();
+},500);
+},1000);
+},3000);
+}
+
+function drawSorry(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="white";
+ctx.font="18px monospace";
+sorryItems.forEach(s=>{
+ctx.save();
+ctx.translate(s.x,s.y);
+ctx.rotate(s.r);
+ctx.fillText("s o r r y",0,0);
+ctx.restore();
+});
+}
+
+function startMemory(){
+state=4;
+document.getElementById("ui").innerHTML="";
+for(let i=0;i<80;i++){
+stars.push({x:rand(0,canvas.width),y:rand(0,canvas.height)});
+}
+canvas.addEventListener("click",memoryTap);
+}
+
+function memoryTap(e){
+if(tapIndex<memories.length){
+let div=document.createElement("div");
+div.style.position="absolute";
+div.style.left=e.clientX+"px";
+div.style.top=e.clientY+"px";
+div.style.color="white";
+div.style.fontSize="18px";
+div.style.opacity=0;
+div.innerText=memories[tapIndex];
+document.body.appendChild(div);
+
+let fade=0;
+let int=setInterval(()=>{
+fade+=0.05;
+div.style.opacity=fade;
+if(fade>=1){
+setTimeout(()=>{
+div.remove();
+},1000);
+clearInterval(int);
+}
+},30);
+
+tapIndex++;
+}else{
+canvas.removeEventListener("click",memoryTap);
+setTimeout(startPulse,1000);
+}
+}
+
+function drawMemory(){
+let grad=ctx.createLinearGradient(0,0,0,canvas.height);
+grad.addColorStop(0,"#1c1c2b");
+grad.addColorStop(1,"#111");
+ctx.fillStyle=grad;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="white";
+stars.forEach(s=>{
+ctx.fillRect(s.x,s.y,2,2);
+});
+}
+
+let pulseCount=0;
+let pulseSize=2;
+
+function startPulse(){
+state=5;
+}
+
+function drawPulse(){
+ctx.fillStyle="black";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="white";
+ctx.beginPath();
+ctx.arc(canvas.width/2,canvas.height/2,pulseSize,0,Math.PI*2);
+ctx.fill();
+
+pulseSize+=1.2;
+if(pulseSize>40){
+pulseCount++;
+pulseSize=2;
+}
+if(pulseCount>=4){
+startGalaxy();
+}
+}
+
+let particles=[];
+let galaxyTimer=0;
+
+function startGalaxy(){
+state=6;
+for(let i=0;i<400;i++){
+let angle=Math.random()*Math.PI*2;
+let radius=rand(0,200);
+particles.push({
+x:canvas.width/2+Math.cos(angle)*radius,
+y:canvas.height/2+Math.sin(angle)*radius
+});
+}
+}
+
+function drawGalaxy(){
+ctx.fillStyle="black";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="gold";
+particles.forEach(p=>{
+ctx.fillRect(p.x,p.y,1,1);
+});
+
+ctx.font="80px monospace";
+ctx.fillStyle="gold";
+ctx.shadowColor="gold";
+ctx.shadowBlur=25;
+ctx.fillText("SHANVI",canvas.width/2-200,canvas.height/2);
+ctx.shadowBlur=0;
+
+galaxyTimer++;
+if(galaxyTimer>180){
+startFinal();
+}
+}
+
+function startFinal(){
+canvas.style.display="none";
+document.body.style.background="linear-gradient(#ffd1dc,#ffe6f0)";
+let box=document.createElement("div");
+box.className="center";
+box.innerHTML="<div id='text'></div>";
+document.body.appendChild(box);
+
+typeText(
+"I don’t want small love. I don’t do small effort. And I definitely don’t do small apologies.<br><br>You wanted attention? Here’s the whole universe.<br><br><button onclick='fireworks()'>Press here to unlock your smile.</button>"
+);
+}
+
+function typeText(t){
+let el=document.getElementById("text");
+let i=0;
+let int=setInterval(()=>{
+el.innerHTML=t.slice(0,i);
+i++;
+if(i>t.length)clearInterval(int);
+},30);
+}
+
+function fireworks(){
+document.body.innerHTML="";
+let fc=document.createElement("canvas");
+document.body.appendChild(fc);
+fc.width=window.innerWidth;
+fc.height=window.innerHeight;
+let fx=fc.getContext("2d");
+
+let parts=[];
+for(let i=0;i<120;i++){
+parts.push({x:fc.width/2,y:fc.height/2,dx:rand(-4,4),dy:rand(-4,4)});
+}
+
+function draw(){
+fx.fillStyle="rgba(0,0,0,.2)";
+fx.fillRect(0,0,fc.width,fc.height);
+fx.fillStyle="gold";
+parts.forEach(p=>{
+fx.fillRect(p.x,p.y,3,3);
+p.x+=p.dx;
+p.y+=p.dy;
+});
+requestAnimationFrame(draw);
+}
+draw();
+
+fx.font="90px monospace";
+fx.fillStyle="gold";
+fx.shadowColor="gold";
+fx.shadowBlur=30;
+fx.fillText("SHANVI",fc.width/2-200,fc.height/2);
+}
+
+function loop(){
+if(state===1)drawLevel1();
+if(state===3)drawSorry();
+if(state===4)drawMemory();
+if(state===5)drawPulse();
+if(state===6)drawGalaxy();
+requestAnimationFrame(loop);
+}
+
+initMeteors();
+loop();
+</script>
+</body>
+</html>
